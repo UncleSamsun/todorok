@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { planner } from '@todorok/api-client'
 import { useAuth } from '../auth/AuthProvider'
+import { apiBasePath } from '../../app/api-base'
 
 type PreferenceValue = Pick<planner.UserPreferencesResponse, 'theme' | 'notificationsEnabled' | 'summaryTime' | 'revision'>
 type ThemeContextValue = PreferenceValue & { setTheme: (theme: planner.ThemeMode) => void; setNotifications: (enabled: boolean, summaryTime?: string) => void; saving: boolean; error: string }
@@ -9,7 +10,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { session, state } = useAuth(), queries = useQueryClient()
-  const api = useMemo(() => new planner.PreferenceApi(new planner.Configuration({ basePath: '/api/planner/v1', fetchApi: session.fetch })), [session])
+  const api = useMemo(() => new planner.PreferenceApi(new planner.Configuration({ basePath: apiBasePath('planner'), fetchApi: session.fetch })), [session])
   const preferences = useQuery({ queryKey: ['preferences', state.userId], queryFn: ({ signal }) => api.getPreferences({ signal }) })
   const [value, setValue] = useState<PreferenceValue>({ theme: planner.ThemeMode.System, notificationsEnabled: false, summaryTime: '08:00', revision: 0 }), [error, setError] = useState('')
   useEffect(() => { if (preferences.data) setValue(preferences.data) }, [preferences.data?.revision])

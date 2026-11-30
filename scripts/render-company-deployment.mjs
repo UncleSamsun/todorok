@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url'
 
 export async function renderCompanyDeployment({images,origin,release,dns,aliases=[]}){
   const namespace='todorok-test'
+  // Public path prefix; must match the web image's VITE_BASE_PATH build argument.
+  const basePath='/todorok'
   for(const name of ['planner','activity','notification','web','connect-init'])
     if(!new RegExp(`^ghcr.io/unclesamsun/todorok-${name}@sha256:[a-f0-9]{64}$`).test(images?.[name]??''))throw new Error(`Missing immutable image digest: ${name}`)
   const url=new URL(origin)
@@ -38,6 +40,9 @@ export async function renderCompanyDeployment({images,origin,release,dns,aliases
   const nginx=(await script('infra/nginx/nginx.conf'))
     .replace('resolver 127.0.0.11',`resolver ${dns}`)
     .replace('notification-service:8083 resolve','notification-service.todorok-test.svc.cluster.local:8083 resolve')
+    // Browsers call /todorok/api/... and Traefik strips /todorok, so the refresh cookie must carry the public path.
+    .replaceAll('proxy_pass http://planner_backend;',`proxy_pass http://planner_backend;
+            proxy_cookie_path /api/planner/v1/auth ${basePath}/api/planner/v1/auth;`)
   const foundation=[{apiVersion:'v1',kind:'Namespace',metadata:{name:namespace,labels:{'app.kubernetes.io/part-of':'todorok'}}},
     resource('v1','ResourceQuota','todorok-budget',{hard:{'limits.memory':'8Gi','limits.cpu':'8','requests.storage':'40Gi',persistentvolumeclaims:'4'}}),
     resource('v1','ConfigMap','todorok-setup',null,{data:{
@@ -84,10 +89,9 @@ export async function renderCompanyDeployment({images,origin,release,dns,aliases
   runtime.push(service('web',80),deployment('web',{image:images.web,resources:resources('64Mi','200m'),ports:[{containerPort:80}],volumeMounts:[{name:'nginx',mountPath:'/etc/nginx/nginx.conf',subPath:'nginx.conf',readOnly:true}],readinessProbe:httpProbe(80,'/health')},[{name:'nginx',configMap:{name:'todorok-nginx'}}]))
   const host='('+origins.map(address=>'Host(`'+new URL(address).hostname+'`)').join(' || ')+')'
   const edge=[resource('traefik.io/v1alpha1','Middleware','todorok-slash',{redirectRegex:{regex:'^(https?://[^/]+/todorok)$',replacement:'${1}/',permanent:true}}),
-    resource('traefik.io/v1alpha1','Middleware','todorok-strip',{stripPrefix:{prefixes:['/todorok']}}),
+    resource('traefik.io/v1alpha1','Middleware','todorok-strip',{stripPrefix:{prefixes:[basePath]}}),
     resource('traefik.io/v1alpha1','IngressRoute','todorok-public',{entryPoints:['websecure'],routes:[
-      {kind:'Rule',match:host+' && (Path(`/todorok`) || PathPrefix(`/todorok/`))',priority:200,middlewares:[{name:'todorok-slash'},{name:'todorok-strip'}],services:[{name:'web',port:80}]},
-      {kind:'Rule',match:host+' && (PathPrefix(`/api/planner/`) || PathPrefix(`/api/activity/`) || PathPrefix(`/api/notification/`))',priority:200,services:[{name:'web',port:80}]},
+      {kind:'Rule',match:host+' && (Path(`'+basePath+'`) || PathPrefix(`'+basePath+'/`))',priority:200,middlewares:[{name:'todorok-slash'},{name:'todorok-strip'}],services:[{name:'web',port:80}]},
     ],tls:{}})]
   return {foundation,infra,connect,jobs,runtime,edge}
 }

@@ -14,6 +14,7 @@ import { refreshActivity } from './refreshActivity'
 import { StudyTemplateFields, validateStudyFields } from './StudyTemplateFields'
 import { usePreviousStudyInputs } from './RecordDrafts'
 import { PreviousStudyInput } from './TemplateChange'
+import { apiBasePath } from '../../app/api-base'
 
 type RecordType = 'WORKOUT' | 'STUDY' | 'CLIMBING'
 const dateInSeoul = (value: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(value)
@@ -37,7 +38,7 @@ function retainRevision(previous: unknown, incoming: unknown) {
 }
 export function ActivityRecordPage({ type, activityId }: { type: RecordType; activityId: string }) {
   const { session, state } = useAuth(), navigate = useNavigate(), queries = useQueryClient()
-  const api = useMemo(() => new activity.ActivityApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })), [session])
+  const api = useMemo(() => new activity.ActivityApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })), [session])
   const key = ['activity', state.userId, activityId]
   const record = useQuery({ queryKey: key, queryFn: ({ signal }) => getEditableActivity(api, activityId, signal), structuralSharing: retainRevision, refetchInterval: (query) => query.state.data?.syncState === 'PENDING' ? 1500 : false })
   useAppliedActivity(record.data, activityId)

@@ -14,7 +14,7 @@ node scripts/render-company-deployment.mjs C:\release\images.json C:\release\man
 
 `deploy-company-server.py RELEASE_DIRECTORY`는 foundation·secret·PostgreSQL/Kafka → 역할 → migration 3개 → 토픽·publication/slot → Connect·connector → bootstrap → runtime → HTTPS route 순으로 실행한다. 각 job은 의존 서비스 TCP 준비를 기다리고 실패 시 다음 단계로 넘어가지 않는다. PVC가 자신의 namespace에 속하는지 확인한 후 PV reclaim 정책만 Retain으로 변경한다. 기존 SyncDoc/VODA, 호스트 포트, 호스트 마운트와 sudo는 사용하지 않는다.
 
-단일 Kafka의 KRaft controller는 `127.0.0.1:9093`으로 통신해 readiness 이전 Service 의존을 피한다. Nginx 동적 DNS upstream은 `notification-service.todorok-test.svc.cluster.local`과 CoreDNS를 사용한다. `/todorok/` UI와 서비스 워커는 해당 범위에 한정하고 API의 고유 `/api/{planner,activity,notification}/` 경로는 그대로 사용한다.
+단일 Kafka의 KRaft controller는 `127.0.0.1:9093`으로 통신해 readiness 이전 Service 의존을 피한다. Nginx 동적 DNS upstream은 `notification-service.todorok-test.svc.cluster.local`과 CoreDNS를 사용한다. `/todorok/` UI·서비스 워커·API를 모두 이 하위 경로에 둔다. 브라우저는 `/todorok/api/{planner,activity,notification}/v1/...`을 호출하고 Traefik `todorok-strip`이 `/todorok`을 뗀 뒤 web Nginx가 각 서비스로 넘긴다. 공용 서버의 루트 `/api/*` 경로는 사용하지 않는다. 회사 배포용 Nginx는 refresh 쿠키 경로를 `/todorok/api/planner/v1/auth`로 바꾼다. 이 변경 전 쿠키(`Path=/api/planner/v1/auth`)는 새 경로로 전송되지 않으므로 기기마다 한 번 다시 로그인해야 한다. 적용 순서는 새 web 이미지와 Nginx ConfigMap 배포 → `/todorok/` 로그인·API 확인 → 이전 루트 `/api/*` IngressRoute 규칙 제거다.
 
 마지막 CLI 인자는 추가 HTTPS origin의 쉼표 구분 목록이다. Ingress와 planner Origin allowlist에 기본 도메인·IP를 함께 적용한다. TLS는 기존 ai-edge 라우트에서 로드된 도메인 인증서의 SNI 선택을 이용하며 인증서 키를 복사하거나 공유 인프라를 수정하지 않는다. 도메인과 IP의 쿠키·PWA 설치는 서로 독립적이므로 새 도메인에서는 한 번 로그인해야 한다. 도메인 연결은 기존 앱/DB를 교체하지 않고 planner 환경과 자신의 IngressRoute만 갱신했다.
 

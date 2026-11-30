@@ -15,6 +15,7 @@ import { CompletedTaskRecord } from './CompletedTaskRecord'
 import { PreviousStudyInput, sameField, TemplateChange } from './TemplateChange'
 import { StudyTemplateFields, validateStudyFields } from './StudyTemplateFields'
 import { CrimpTimer, type CrimpTimerRecord } from '../climbing/CrimpTimer'
+import { apiBasePath } from '../../app/api-base'
 
 const titles = { WORKOUT: '운동 기록', STUDY: '공부 기록', CLIMBING: '클라이밍 기록' } as const
 const midnightSeoul = (date: string) => new Date(`${date}T00:00:00+09:00`)
@@ -24,9 +25,9 @@ export function RecordPage({ type }: { type: RecordType }) {
   const { session, state } = useAuth(), navigate = useNavigate(), queries = useQueryClient()
   const [params] = useSearchParams(), taskId = params.get('taskId') ?? ''
   const apis = useMemo(() => ({
-    tasks: new planner.TaskApi(new planner.Configuration({ basePath: '/api/planner/v1', fetchApi: session.fetch })),
-    activities: new activity.ActivityApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })),
-    templates: new activity.TemplateApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })),
+    tasks: new planner.TaskApi(new planner.Configuration({ basePath: apiBasePath('planner'), fetchApi: session.fetch })),
+    activities: new activity.ActivityApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })),
+    templates: new activity.TemplateApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })),
   }), [session])
   const task = useQuery({ queryKey: ['task', taskId], enabled: Boolean(taskId), queryFn: ({ signal }) => apis.tasks.getTask({ taskId }, { signal }) })
   const recordTemplate = useQuery({ queryKey: ['record-template', state.userId, taskId], enabled: Boolean(taskId), staleTime: 0, queryFn: ({ signal }) => apis.templates.getTaskRecordTemplate({ taskId }, { signal }) })

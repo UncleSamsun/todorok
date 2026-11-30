@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { studyFieldSummary } from '../activity/StudyTemplateFields'
 import { requestFailure } from '../activity/requestFailure'
 import { useRecordTemplates } from './useStudyTemplates'
+import { apiBasePath } from '../../app/api-base'
 
 type DraftField = activity.FieldDefinitionInput
 const typeOptions: [activity.TemplateFieldType, string][] = [
@@ -17,7 +18,7 @@ const typeOptions: [activity.TemplateFieldType, string][] = [
 
 export function StudyTemplateManager({ close, domain = activity.TemplateDomain.Study, kind = activity.TemplateKind.StudyCategory, section = '공부', noun = '카테고리' }: { close: () => void; domain?: activity.TemplateDomain; kind?: activity.TemplateKind; section?: string; noun?: string }) {
   const { session, state } = useAuth(), queries = useQueryClient()
-  const api = useMemo(() => new activity.TemplateApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })), [session])
+  const api = useMemo(() => new activity.TemplateApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })), [session])
   const list = useRecordTemplates(api, state.userId, domain, kind, true)
   const [editing, setEditing] = useState<activity.TemplateResponse | 'new' | null>(null)
   const [name, setName] = useState(''), [fields, setFields] = useState<DraftField[]>([])

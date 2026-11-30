@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import { apiBasePath } from '../../app/api-base'
 
 export default function PushSettings() {
   const { session } = useAuth()
@@ -10,7 +11,7 @@ export default function PushSettings() {
   const available = supported && standalone
 
   async function request(path: string, init?: RequestInit) {
-    const response = await session.fetch(`/api/notification/v1${path}`, init)
+    const response = await session.fetch(`${apiBasePath('notification')}${path}`, init)
     if (!response.ok) throw new Error('기기 알림 설정을 저장하지 못했습니다. 다시 시도해 주세요.')
     return response
   }

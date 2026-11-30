@@ -8,10 +8,12 @@ import {promisify} from 'node:util'
 const [accessFile,reportFile]=process.argv.slice(2)
 const access=JSON.parse(await readFile(accessFile,'utf8'))
 const origin=new URL(access.url).origin
+// The app owns only its base path on the shared host; API calls go through /todorok/api/...
+const apiBase=new URL(access.url).pathname.replace(/\/+$/,'')
 let token='',cookie=''
 const report={origin,checks:[],tasks:[]}
 async function request(route,{method='GET',body,expected=200,authenticated=true}={}){
-  const response=await fetch(origin+route,{method,headers:{Origin:origin,...(token&&authenticated?{Authorization:'Bearer '+token}:{}),...(cookie&&authenticated?{Cookie:cookie}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
+  const response=await fetch(origin+(route.startsWith('/api/')?apiBase+route:route),{method,headers:{Origin:origin,...(token&&authenticated?{Authorization:'Bearer '+token}:{}),...(cookie&&authenticated?{Cookie:cookie}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
   if(response.status!==expected)throw new Error(`${method} ${route}: expected ${expected}, got ${response.status}`)
   const text=await response.text()
   return {data:text&&response.headers.get('content-type')?.includes('json')?JSON.parse(text):text,response}
@@ -47,7 +49,7 @@ check('Unauthenticated APIs and internal route protection')
 const login=await request('/api/planner/v1/auth/login',{method:'POST',body:{email:access.email,password:access.password}})
 const setCookie=login.response.headers.get('set-cookie')
 assert.match(setCookie,/; Secure/i);assert.match(setCookie,/; HttpOnly/i)
-assert.match(setCookie,/Path=\/api\/planner\/v1\/auth/i)
+assert.ok(setCookie.split(';').some(part=>part.trim().toLowerCase()===`path=${apiBase}/api/planner/v1/auth`.toLowerCase()),'refresh cookie path must follow the app base path')
 cookie=setCookie.split(';')[0];token=login.data.accessToken
 report.userId=login.data.userId
 const oldCookie=cookie

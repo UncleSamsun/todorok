@@ -6,12 +6,13 @@ import { builtinPrograms } from './builtinPrograms'
 import { useAuth } from '../auth/AuthProvider'
 import { TaskFloatingPanel } from '../today/TaskFloatingPanel'
 import { requestFailure } from '../activity/requestFailure'
+import { apiBasePath } from '../../app/api-base'
 
 type Program=typeof builtinPrograms[number]
 type ProgramCommand={mode:'enroll';body:activity.EnrollProgramRequest}|{mode:'schedule';id:string;body:activity.ScheduleProgramSessionRequest}
 export function ProgramPresetDialog({program,enrollment,loading=false,close}:{program:Program;enrollment?:activity.ProgramEnrollmentResponse;loading?:boolean;close:()=>void}) {
   const {session,state}=useAuth(),queries=useQueryClient()
-  const api=useMemo(()=>new activity.ActivityApi(new activity.Configuration({basePath:'/api/activity/v1',fetchApi:session.fetch})),[session])
+  const api=useMemo(()=>new activity.ActivityApi(new activity.Configuration({basePath:apiBasePath('activity'),fetchApi:session.fetch})),[session])
   const preset=presets[program.key]
   const [week,setWeek]=useState(enrollment?.currentWeek??1),[maximum,setMaximum]=useState('')
   const [selectedSession,setSelectedSession]=useState(enrollment?.currentSession??1)
