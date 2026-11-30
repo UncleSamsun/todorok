@@ -41,3 +41,21 @@ test('company manifests isolate storage/network and pin application images witho
   assert.ok(result.jobs.some(x=>x.metadata.name.startsWith('planner-migration-')))
   await assert.rejects(renderCompanyDeployment({images:{...images,planner:'ghcr.io/unclesamsun/todorok-planner:latest'},origin:'https://server.example',release:'abc123',dns:'10.43.0.10'}),/digest/)
 })
+
+test('public routes stay under /todorok and the refresh cookie follows that prefix',async()=>{
+  const {renderCompanyDeployment}=await import('./render-company-deployment.mjs')
+  const images=Object.fromEntries(['planner','activity','notification','web','connect-init'].map(name=>[name,`ghcr.io/unclesamsun/todorok-${name}@sha256:${'a'.repeat(64)}`]))
+  const result=await renderCompanyDeployment({images,origin:'https://ai.dfocus.net',aliases:['https://211.45.127.56'],release:'subpath-api',dns:'10.43.0.10'})
+  const routes=result.edge.find(x=>x.kind==='IngressRoute').spec.routes
+  assert.equal(routes.length,1)
+  for(const route of routes){
+    assert.doesNotMatch(route.match,/PathPrefix\(`\/api/)
+    assert.match(route.match,/PathPrefix\(`\/todorok\/`\)/)
+    assert.deepEqual(route.middlewares.map(x=>x.name),['todorok-slash','todorok-strip'])
+  }
+  assert.deepEqual(result.edge.find(x=>x.metadata.name==='todorok-strip').spec.stripPrefix.prefixes,['/todorok'])
+  const nginx=result.foundation.find(x=>x.metadata.name==='todorok-nginx').data['nginx.conf']
+  const planner=nginx.split('proxy_pass http://planner_backend;').length-1
+  assert.ok(planner>=2)
+  assert.equal(nginx.split('proxy_cookie_path /api/planner/v1/auth /todorok/api/planner/v1/auth;').length-1,planner)
+})

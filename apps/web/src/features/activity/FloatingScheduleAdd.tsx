@@ -6,12 +6,13 @@ import { useAuth } from '../auth/AuthProvider'
 import { useRecordTemplates } from '../study/useStudyTemplates'
 import { TaskFloatingPanel } from '../today/TaskFloatingPanel'
 import { requestFailure } from './requestFailure'
+import { apiBasePath } from '../../app/api-base'
 
 export function FloatingScheduleAdd({type,initialTemplateId='',initialTitle='',close}:{
   type:'WORKOUT'|'STUDY'|'CLIMBING';initialTemplateId?:string;initialTitle?:string;close:()=>void
 }) {
   const {session,state}=useAuth(),queries=useQueryClient()
-  const api=useMemo(()=>({tasks:new planner.TaskApi(new planner.Configuration({basePath:'/api/planner/v1',fetchApi:session.fetch})),templates:new activity.TemplateApi(new activity.Configuration({basePath:'/api/activity/v1',fetchApi:session.fetch}))}),[session])
+  const api=useMemo(()=>({tasks:new planner.TaskApi(new planner.Configuration({basePath:apiBasePath('planner'),fetchApi:session.fetch})),templates:new activity.TemplateApi(new activity.Configuration({basePath:apiBasePath('activity'),fetchApi:session.fetch}))}),[session])
   const domain=type==='STUDY'?activity.TemplateDomain.Study:type==='WORKOUT'?activity.TemplateDomain.Workout:activity.TemplateDomain.Climbing
   const main=useRecordTemplates(api.templates,state.userId,domain,type==='STUDY'?activity.TemplateKind.StudyCategory:type==='WORKOUT'?activity.TemplateKind.FreeWorkout:activity.TemplateKind.ClimbingSession,false)
   const hangboard=useRecordTemplates(api.templates,state.userId,activity.TemplateDomain.Climbing,activity.TemplateKind.FreeHangboard,false,type==='CLIMBING')

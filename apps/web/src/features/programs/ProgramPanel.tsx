@@ -8,20 +8,21 @@ import { FloatingScheduleAdd } from '../activity/FloatingScheduleAdd'
 import { TaskFloatingPanel } from '../today/TaskFloatingPanel'
 import { ProgramPresetDialog } from './ProgramPresetDialog'
 import { ProgramProgressDialog } from './ProgramProgressDialog'
+import { apiBasePath } from '../../app/api-base'
 
 const nameFor = (catalogs: activity.ProgramCatalogSummary[] | undefined, enrollment: activity.ProgramEnrollmentResponse) =>
   catalogs?.find((catalog) => catalog.catalogKey === enrollment.catalogKey && catalog.catalogVersion === enrollment.catalogVersion)?.name ?? enrollment.catalogKey
 
 export function ProgramPanel() {
   const { session, state } = useAuth(), queries = useQueryClient(), owner = state.userId ?? 'session'
-  const api = useMemo(() => new activity.ActivityApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })), [session])
+  const api = useMemo(() => new activity.ActivityApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })), [session])
   const catalogs = useQuery({ queryKey: ['program-catalogs'], queryFn: ({ signal }) => api.listPrograms({ signal }) })
   const enrollments = useQuery({ queryKey: ['program-enrollments', owner], queryFn: ({ signal }) => api.listProgramEnrollments({ signal }) })
   const [selected, setSelected] = useState<activity.ProgramCatalogSummary | null>(null)
   const [selectedBuiltin,setSelectedBuiltin]=useState<typeof builtinPrograms[number]|null>(()=>builtinPrograms.find(program=>program.key===new URLSearchParams(location.search).get('program'))??null)
   const [adding,setAdding]=useState<{templateId?:string;title?:string}|null>(null)
   const [editingProgress, setEditingProgress] = useState<string | null>(null)
-  const templatesApi=useMemo(()=>new activity.TemplateApi(new activity.Configuration({basePath:'/api/activity/v1',fetchApi:session.fetch})),[session])
+  const templatesApi=useMemo(()=>new activity.TemplateApi(new activity.Configuration({basePath:apiBasePath('activity'),fetchApi:session.fetch})),[session])
   const customTypes=useRecordTemplates(templatesApi,state.userId,activity.TemplateDomain.Workout,activity.TemplateKind.FreeWorkout,false)
   const customTemplates=customTypes.data?.pages.flatMap(page=>page.items).filter(item=>!item.archived)??[]
   const otherCatalogs=catalogs.data?.filter(catalog=>!builtinPrograms.some(program=>catalog.catalogKey===program.key||catalog.catalogKey.startsWith(program.key+'-')||catalog.source.url===program.source))??[]

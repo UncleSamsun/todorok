@@ -4,12 +4,13 @@ import { activity } from '@todorok/api-client'
 import { useAuth } from '../auth/AuthProvider'
 import { TaskFloatingPanel } from '../today/TaskFloatingPanel'
 import { requestFailure } from '../activity/requestFailure'
+import { apiBasePath } from '../../app/api-base'
 
 export function ProgramProgressDialog({ enrollment, catalog, close }: {
   enrollment: activity.ProgramEnrollmentResponse; catalog: activity.ProgramCatalogSummary; close: () => void
 }) {
   const { session, state } = useAuth(), queries = useQueryClient()
-  const api = useMemo(() => new activity.ActivityApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })), [session])
+  const api = useMemo(() => new activity.ActivityApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })), [session])
   const [week, setWeek] = useState(enrollment.currentWeek), [slot, setSlot] = useState(enrollment.currentSession)
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [error, setError] = useState('')
   const pending = useRef(false), request = useRef<activity.ScheduleProgramSessionRequest | null>(null)

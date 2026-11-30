@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { activity } from '@todorok/api-client'
 import { Navigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { apiBasePath } from '../../app/api-base'
 
 export function CompletedTaskRecord({ taskId, type }: { taskId: string; type: 'WORKOUT' | 'STUDY' | 'CLIMBING' }) {
   const { session, state } = useAuth()
-  const api = useMemo(() => new activity.ActivityApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })), [session])
+  const api = useMemo(() => new activity.ActivityApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })), [session])
   const result = useQuery({ queryKey: ['completed-activity', state.userId, taskId, type], staleTime: 0, queryFn: async ({ signal }) => {
     let cursor: string | undefined
     const seen = new Set<string>()

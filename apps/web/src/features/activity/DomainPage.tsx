@@ -9,6 +9,7 @@ import { StudyTemplateManager } from '../study/StudyTemplateManager'
 import { displaySyncState, syncLabels } from './syncPresentation'
 import { DomainTemplateCards } from './DomainTemplateCards'
 import { FloatingScheduleAdd } from './FloatingScheduleAdd'
+import { apiBasePath } from '../../app/api-base'
 
 type RecordType = 'WORKOUT' | 'STUDY' | 'CLIMBING'
 const apiType = (type: RecordType) => activity.ActivityType[type[0] + type.slice(1).toLowerCase() as 'Workout' | 'Study' | 'Climbing']
@@ -20,7 +21,7 @@ export function DomainPage({ type, title }: { type: RecordType; title: string })
   const { session, state } = useAuth(), navigate = useNavigate(), today = seoulToday(), { month, previous, next, atCurrent } = useActivityMonth()
   const [pastOpen, setPastOpen] = useState(false), [pastDate, setPastDate] = useState(today), [managingTemplates, setManagingTemplates] = useState<activity.TemplateKind | null>(null)
   const [adding,setAdding]=useState<{templateId?:string;title?:string}|null>(null)
-  const apis = useMemo(() => ({ calendar: new planner.CalendarApi(new planner.Configuration({ basePath: '/api/planner/v1', fetchApi: session.fetch })), activities: new activity.ActivityApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })) }), [session])
+  const apis = useMemo(() => ({ calendar: new planner.CalendarApi(new planner.Configuration({ basePath: apiBasePath('planner'), fetchApi: session.fetch })), activities: new activity.ActivityApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })) }), [session])
   const range = monthRange(month), owner = state.userId ?? 'session'
   const activitySummary = useQuery({ queryKey: ['activity-summary', owner, month, type], queryFn: ({ signal }) => apis.activities.getMonthlyActivitySummary({ month, activityType: apiType(type) }, { signal }) })
   const registration = useQuery({ queryKey: ['calendar', 'summary', owner, month], queryFn: ({ signal }) => apis.calendar.getCalendarSummary(range, { signal }) })

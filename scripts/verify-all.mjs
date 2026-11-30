@@ -22,6 +22,7 @@ const commands = [
     'scripts/compose-smoke.test.mjs',
     'scripts/check-record-policy.test.mjs',
     'scripts/template-nginx.integration.test.mjs',
+    'scripts/company-nginx-cookie.integration.test.mjs',
     'scripts/backup-postgres.integration.test.mjs',
     'scripts/deploy-services.integration.test.mjs',
   ]],

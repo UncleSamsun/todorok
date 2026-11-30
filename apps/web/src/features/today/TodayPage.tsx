@@ -22,6 +22,7 @@ import { ActivityReturnStatus } from '../activity/ActivityReturnStatus'
 import type { Task } from './model'
 import { useRecordTemplates } from '../study/useStudyTemplates'
 import { requestFailure } from '../activity/requestFailure'
+import { apiBasePath } from '../../app/api-base'
 const apiDate = (value: string) => value
 export function TodayPage() {
   const { session, state } = useAuth(),
@@ -29,7 +30,7 @@ export function TodayPage() {
     navigate = useNavigate()
   const api = useMemo(() => {
     const config = new planner.Configuration({
-      basePath: '/api/planner/v1',
+      basePath: apiBasePath('planner'),
       fetchApi: session.fetch,
     })
     return {
@@ -37,7 +38,7 @@ export function TodayPage() {
       calendar: new planner.CalendarApi(config),
       series: new planner.SeriesApi(config),
       notes: new planner.NoteApi(config),
-      templates: new activity.TemplateApi(new activity.Configuration({ basePath: '/api/activity/v1', fetchApi: session.fetch })),
+      templates: new activity.TemplateApi(new activity.Configuration({ basePath: apiBasePath('activity'), fetchApi: session.fetch })),
     }
   }, [session])
   const [selected, setSelected] = useState(() => new URLSearchParams(location.search).get('date') ?? seoulToday()),
